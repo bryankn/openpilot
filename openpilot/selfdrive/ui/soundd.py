@@ -14,6 +14,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
 
+from openpilot.sunnypilot.selfdrive.ui.alert_volume import apply_volume_floor, min_alert_volume_floor
 from openpilot.sunnypilot.selfdrive.ui.quiet_mode import QuietMode
 
 SAMPLE_RATE = 48000
@@ -92,6 +93,13 @@ class Soundd(QuietMode):
     self.pending_stop = False
 
     self.spl_filter_weighted = FirstOrderFilter(0, 2.5, FILTER_DT, initialized=False)
+
+    self.volume_floor = min_alert_volume_floor(self.params.get("MinAlertVolume", return_default=True))
+
+  def load_param(self) -> None:
+    super().load_param()
+    if self._frame % 50 == 0:  # 2.5 seconds, same cadence as QuietMode
+      self.volume_floor = min_alert_volume_floor(self.params.get("MinAlertVolume", return_default=True))
 
   def load_sounds(self):
     self.loaded_sounds: dict[int, np.ndarray] = {}
@@ -209,6 +217,9 @@ class Soundd(QuietMode):
           elapsed = time.monotonic() - self.ramp_start_time
           ramp_vol = float(np.interp(elapsed, [0, ALERT_RAMP_TIME], [self.ramp_start_volume, MAX_VOLUME]))
           self.current_volume = max(self.current_volume, ramp_vol)
+
+        # sunnypilot: user-selected minimum volume (only raises, never lowers)
+        self.current_volume = apply_volume_floor(self.current_volume, self.volume_floor)
 
         rk.keep_time()
 

@@ -1583,6 +1583,30 @@
               "title": "Quiet Mode"
             },
             {
+              "key": "MinAlertVolume",
+              "widget": "option",
+              "title": "Minimum Alert Volume",
+              "description": "Alert volume follows cabin noise and can be very quiet in a quiet car. Sets a minimum volume for all alert sounds. Automatic: stock behaviour. Only raises volume, never lowers it.",
+              "options": [
+                {
+                  "value": 0,
+                  "label": "Automatic"
+                },
+                {
+                  "value": 1,
+                  "label": "Medium"
+                },
+                {
+                  "value": 2,
+                  "label": "Loud"
+                },
+                {
+                  "value": 3,
+                  "label": "Max"
+                }
+              ]
+            },
+            {
               "key": "OnroadUploads",
               "widget": "toggle",
               "title": "Onroad Uploads"
