@@ -13,6 +13,7 @@ from openpilot.selfdrive.ui.mici.onroad.alert_renderer import IconSide, TURN_SIG
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets import Widget
 from openpilot.common.filter_simple import FirstOrderFilter
+from openpilot.selfdrive.ui.sunnypilot.onroad.blind_spot_state import blindspot_warning
 
 
 @dataclass(frozen=True)
@@ -88,9 +89,10 @@ class TurnSignalController:
 
   def update(self):
     CS = ui_state.sm['carState']
+    CS_SP = ui_state.sm['carStateSP']
 
-    self._update_signal(self._left_signal, CS.leftBlindspot, CS.leftBlinker)
-    self._update_signal(self._right_signal, CS.rightBlindspot, CS.rightBlinker)
+    self._update_signal(self._left_signal, blindspot_warning(CS, CS_SP, left=True), CS.leftBlinker)
+    self._update_signal(self._right_signal, blindspot_warning(CS, CS_SP, left=False), CS.rightBlinker)
 
   def render(self, rect: rl.Rectangle):
     if not ui_state.turn_signals and not ui_state.blindspot:

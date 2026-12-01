@@ -455,6 +455,9 @@ struct BackupManagerSP @0xf98d843bfd7004a3 {
 
 struct CarStateSP @0xb86e6369214c01c8 {
   speedLimit @0 :Float32;
+  # car reports its blind spot signal as not available (e.g. Tesla SNA); display hint only
+  leftBlindspotUnavailable @1 :Bool;
+  rightBlindspotUnavailable @2 :Bool;
 }
 
 struct LiveMapDataSP @0xf416ec09499d9d19 {

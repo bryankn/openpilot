@@ -9,6 +9,7 @@ import raylib_nb as rl
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.common.filter_simple import FirstOrderFilter
+from openpilot.selfdrive.ui.sunnypilot.onroad.blind_spot_state import blindspot_warning
 
 
 class BlindSpotIndicators:
@@ -22,9 +23,10 @@ class BlindSpotIndicators:
   def update(self) -> None:
     sm = ui_state.sm
     CS = sm['carState']
+    CS_SP = sm['carStateSP']
 
-    self._blind_spot_left_alpha_filter.update(1.0 if CS.leftBlindspot else 0.0)
-    self._blind_spot_right_alpha_filter.update(1.0 if CS.rightBlindspot else 0.0)
+    self._blind_spot_left_alpha_filter.update(1.0 if blindspot_warning(CS, CS_SP, left=True) else 0.0)
+    self._blind_spot_right_alpha_filter.update(1.0 if blindspot_warning(CS, CS_SP, left=False) else 0.0)
 
   def render(self, rect: rl.Rectangle) -> None:
     if not ui_state.blindspot:
