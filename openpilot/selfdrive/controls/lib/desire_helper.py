@@ -2,6 +2,7 @@ from openpilot.cereal import log, custom
 from openpilot.common.constants import CV
 from openpilot.common.realtime import DT_MDL
 from openpilot.sunnypilot.selfdrive.controls.lib.auto_lane_change import AutoLaneChangeController, AutoLaneChangeMode
+from openpilot.sunnypilot.selfdrive.controls.lib.bsm_policy import BsmSide, bsm_side
 from openpilot.sunnypilot.selfdrive.controls.lib.lane_turn_desire import LaneTurnController
 
 LaneChangeState = log.LaneChangeState
@@ -30,15 +31,24 @@ class DesireHelper:
     self.lane_turn_direction = TurnDirection.none
     self.turn_frames = 0
     self.turn_repulse = 98
+    self.bsm_left = BsmSide(block=False, force_nudge=False)
+    self.bsm_right = BsmSide(block=False, force_nudge=False)
 
   @staticmethod
   def get_lane_change_direction(CS):
     return LaneChangeDirection.left if CS.leftBlinker else LaneChangeDirection.right
 
-  def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected=False, right_edge_detected=False):
+  def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected=False, right_edge_detected=False,
+             carstate_sp=None):
     self.alc.update_params()
     self.lane_turn_controller.update_params()
     v_ego = carstate.vEgo
+
+    # sunnypilot: blind spot "not available" (e.g. Tesla SNA) handled per user policy; a real warning always blocks
+    left_unavailable = bool(carstate_sp is not None and carstate_sp.leftBlindspotUnavailable)
+    right_unavailable = bool(carstate_sp is not None and carstate_sp.rightBlindspotUnavailable)
+    self.bsm_left = bsm_side(carstate.leftBlindspot, left_unavailable, self.alc.bsm_unavailable_policy)
+    self.bsm_right = bsm_side(carstate.rightBlindspot, right_unavailable, self.alc.bsm_unavailable_policy)
     one_blinker = carstate.leftBlinker != carstate.rightBlinker
     below_lane_change_speed = v_ego < LANE_CHANGE_SPEED_MIN
 
@@ -66,8 +76,9 @@ class DesireHelper:
                          ((carstate.steeringTorque > 0 and self.lane_change_direction == LaneChangeDirection.left) or
                           (carstate.steeringTorque < 0 and self.lane_change_direction == LaneChangeDirection.right))
 
-        blindspot_detected = ((carstate.leftBlindspot and self.lane_change_direction == LaneChangeDirection.left) or
-                              (carstate.rightBlindspot and self.lane_change_direction == LaneChangeDirection.right))
+        side = self.bsm_left if self.lane_change_direction == LaneChangeDirection.left else self.bsm_right
+        blindspot_detected = side.block
+        force_nudge = side.force_nudge
 
         edge_detected = ((left_edge_detected and self.lane_change_direction == LaneChangeDirection.left) or
                          (right_edge_detected and self.lane_change_direction == LaneChangeDirection.right))
@@ -78,7 +89,7 @@ class DesireHelper:
           self.lane_change_state = LaneChangeState.off
           self.lane_change_direction = LaneChangeDirection.none
           self.lane_change_timer = 0.0
-        elif (torque_applied or self.alc.auto_lane_change_allowed) and not self.alc.lane_change_blocked:
+        elif (torque_applied or (self.alc.auto_lane_change_allowed and not force_nudge)) and not self.alc.lane_change_blocked:
           self.lane_change_state = LaneChangeState.laneChangeStarting
           self.lane_change_timer = 0.0
 

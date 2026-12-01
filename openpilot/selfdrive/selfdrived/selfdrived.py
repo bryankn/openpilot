@@ -368,8 +368,9 @@ class SelfdriveD:
       direction = self.sm['modelV2'].meta.laneChangeDirection
       mdv2sp = self.sm['modelDataV2SP']
 
-      if (CS.leftBlindspot and direction == LaneChangeDirection.left) or \
-         (CS.rightBlindspot and direction == LaneChangeDirection.right):
+      # sunnypilot: modeld decides per side whether the blind spot blocks (BSM "not available" policy)
+      if (mdv2sp.leftLaneChangeBsmBlock and direction == LaneChangeDirection.left) or \
+         (mdv2sp.rightLaneChangeBsmBlock and direction == LaneChangeDirection.right):
         self.events.add(EventName.laneChangeBlocked)
 
       elif (mdv2sp.leftLaneChangeEdgeBlock and direction == LaneChangeDirection.left) or \

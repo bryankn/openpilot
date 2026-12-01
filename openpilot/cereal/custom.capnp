@@ -488,6 +488,10 @@ struct ModelDataV2SP @0xa1680744031fdb2d {
   acceleratorState @11 :AcceleratorState;
   acceleratorNameDEPRECATED @12 :Text;  # always jetlink; ordinal kept for old logs
 
+  # lane change towards this side is blocked by the blind spot (real warning, or "not available" under the BLOCK policy)
+  leftLaneChangeBsmBlock @13 :Bool;
+  rightLaneChangeBsmBlock @14 :Bool;
+
   enum AcceleratorState {
     none @0;
     joining @1;

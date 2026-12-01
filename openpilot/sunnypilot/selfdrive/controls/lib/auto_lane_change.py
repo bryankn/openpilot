@@ -8,6 +8,7 @@ from openpilot.cereal import log
 
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
+from openpilot.sunnypilot.selfdrive.controls.lib.bsm_policy import BsmUnavailablePolicy, read_policy
 
 
 
@@ -47,6 +48,7 @@ class AutoLaneChangeController:
 
     self.lane_change_set_timer = self.params.get("AutoLaneChangeTimer", return_default=True)
     self.lane_change_bsm_delay = False
+    self.bsm_unavailable_policy = BsmUnavailablePolicy.BLOCK
 
     self.prev_brake_pressed = False
     self.auto_lane_change_allowed = False
@@ -66,6 +68,7 @@ class AutoLaneChangeController:
   def read_params(self) -> None:
     self.lane_change_bsm_delay = self.params.get_bool("AutoLaneChangeBsmDelay")
     self.lane_change_set_timer = self.params.get("AutoLaneChangeTimer", return_default=True)
+    self.bsm_unavailable_policy = read_policy(self.params.get("LaneChangeBsmUnavailable", return_default=True))
 
   def update_params(self) -> None:
     if self.param_read_counter % 50 == 0:

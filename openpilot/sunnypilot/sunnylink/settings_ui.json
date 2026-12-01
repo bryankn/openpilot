@@ -146,6 +146,17 @@
                       "type": "offroad_only"
                     }
                   ]
+                },
+                {
+                  "key": "MadsCancelDisablesLateral",
+                  "widget": "toggle",
+                  "title": "Second Cancel Disables Steering",
+                  "description": "After a cancel (e.g. Tesla stalk up) has turned off longitudinal control, a second cancel at least 1 second later also turns off MADS steering. Cancels while braking are ignored.",
+                  "enablement": [
+                    {
+                      "type": "offroad_only"
+                    }
+                  ]
                 }
               ]
             }
@@ -501,6 +512,27 @@
                   "key": "AutoLaneChangeTimer",
                   "op": ">",
                   "value": 0
+                }
+              ]
+            },
+            {
+              "key": "LaneChangeBsmUnavailable",
+              "widget": "option",
+              "title": "Lane Change when Blind Spot Unavailable",
+              "description": "What to do when the car reports its blind spot signal as not available (e.g. Tesla HW2.5 off-highway). Block treats it as a vehicle in the blind spot (default). Nudge allows a lane change only with a steering nudge. As Configured follows Auto Lane Change by Blinker, which may be nudgeless. A real blind spot warning always blocks.",
+              "details": "With Nudge or As Configured the device has NO blind spot information. Check mirrors and blind spot yourself before signaling.",
+              "options": [
+                {
+                  "value": 0,
+                  "label": "Block"
+                },
+                {
+                  "value": 1,
+                  "label": "Nudge"
+                },
+                {
+                  "value": 2,
+                  "label": "As Configured"
                 }
               ]
             }
