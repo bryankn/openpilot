@@ -206,7 +206,8 @@ class SunnylinkLayoutMici(NavScroller):
     self._remote_sensitive_toggle.set_checked(False)
     ui_state.params.put_bool("SunnylinkAllowSensitiveWrite", False)
 
-    warn_icon = gui_app.texture("icons_mici/exclamation_point.png", 64, 64)
+    # icons_mici/exclamation_point.png was removed upstream (87eee9c) and a missing texture crashed the UI
+    warn_icon = gui_app.texture("icons_mici/setup/warning.png", 64, 64)
 
     def on_final_confirm():
       ui_state.params.put_bool("SunnylinkAllowSensitiveWrite", True)
