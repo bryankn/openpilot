@@ -191,7 +191,10 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"IsDevelopmentBranch", {CLEAR_ON_MANAGER_START, BOOL}},
     {"IsReleaseSpBranch", {CLEAR_ON_MANAGER_START, BOOL}},
     {"LaneChangeBsmUnavailable", {PERSISTENT | BACKUP, INT, "0"}},
+    {"LaneChangeMinWidth", {PERSISTENT | BACKUP, INT, "0"}},
+    {"LaneChangeOncePerSignal", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"LastGPSPositionFused", {PERSISTENT, STRING}},
+    {"LeadApproachBuffer", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"LeadDepartAlert", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"MaxTimeOffroad", {PERSISTENT | BACKUP, INT, "1800"}},
     {"MinAlertVolume", {PERSISTENT | BACKUP, INT, "0"}},
@@ -255,6 +258,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"BackupManager_RestoreVersion", {PERSISTENT, STRING}},
 
     // sunnypilot car specific params
+    {"HighwaySmoothingLevel", {PERSISTENT | BACKUP, INT, "0"}},
     {"HyundaiLongitudinalTuning", {PERSISTENT | BACKUP, INT, "0"}},
     {"SubaruStopAndGo", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"SubaruStopAndGoManualParkingBrake", {PERSISTENT | BACKUP, BOOL, "0"}},

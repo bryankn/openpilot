@@ -61,6 +61,41 @@ sections:
         later also turns off MADS steering. Cancels while braking are ignored.'
       enablement:
       - $ref: '#/macros/offroad'
+- id: highway_smoothing
+  title: Highway Smoothing
+  description: Calmer steering on straight highways
+  items:
+  - key: HighwaySmoothingLevel
+    widget: option
+    title: Highway Smoothing
+    description: Reduces small steering corrections on near-straight roads above about 40 mph (64 km/h). Fades out
+      automatically in curves, when signaling, steering or changing lanes. Off is normal behaviour; 10 is the strongest.
+      Ported from StarPilot.
+    details: |-
+      Stronger smoothing reacts more slowly to drift and crosswind on straight roads. Increase gradually.
+    options:
+    - value: 0
+      label: 'Off'
+    - value: 1
+      label: '1'
+    - value: 2
+      label: '2'
+    - value: 3
+      label: '3'
+    - value: 4
+      label: '4'
+    - value: 5
+      label: '5'
+    - value: 6
+      label: '6'
+    - value: 7
+      label: '7'
+    - value: 8
+      label: '8'
+    - value: 9
+      label: '9'
+    - value: 10
+      label: '10'
 - id: blinker
   title: Blinker Control
   description: Lateral pause behavior during turn signals
@@ -292,3 +327,25 @@ sections:
       label: Nudge
     - value: 2
       label: As Configured
+  - key: LaneChangeMinWidth
+    widget: option
+    title: 'Auto Lane Change: Minimum Lane Width'
+    description: Only start an automatic (nudgeless) lane change when the model sees an adjacent lane at least this wide,
+      and no road edge closer than that lane. A steering nudge still works. Off is normal behaviour. Ported from StarPilot.
+    details: |-
+      This checks lane geometry only, not traffic. A wide hard shoulder can count as a lane.
+    options:
+    - value: 0
+      label: 'Off'
+    - value: 1
+      label: 2.5 m
+    - value: 2
+      label: 2.75 m
+    - value: 3
+      label: 3.0 m
+    - value: 4
+      label: 3.25 m
+  - key: LaneChangeOncePerSignal
+    widget: toggle
+    title: One Lane Change per Signal
+    description: Allows only one assisted lane change until you release the turn signal. Ported from StarPilot.

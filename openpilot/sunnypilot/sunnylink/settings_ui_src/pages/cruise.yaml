@@ -30,6 +30,13 @@ sections:
       label: Relaxed
     enablement:
     - $ref: '#/macros/longitudinal'
+  - key: LeadApproachBuffer
+    widget: toggle
+    title: Lead Approach Buffer
+    description: Gradually adds following distance (up to about +0.2 s) when closing in on a slower or braking lead vehicle,
+      so braking starts earlier and smoother. Only ever increases distance. Off restores normal behaviour. Ported from StarPilot.
+    enablement:
+    - $ref: '#/macros/longitudinal'
   - key: IntelligentCruiseButtonManagement
     widget: toggle
     title: Intelligent Cruise Button Management (ICBM) (Alpha)

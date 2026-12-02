@@ -24,6 +24,7 @@ from openpilot.selfdrive.modeld.modeld import LAT_SMOOTH_SECONDS
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 
 from openpilot.sunnypilot.selfdrive.controls.controlsd_ext import ControlsExt
+from openpilot.sunnypilot.selfdrive.controls.lib.highway_smoothing import HighwaySmoothing, level_to_gain
 
 State = log.SelfdriveState.OpenpilotState
 LaneChangeState = log.LaneChangeState
@@ -51,6 +52,8 @@ class Controls(ControlsExt):
     self.pm = messaging.PubMaster(['carControl', 'controlsState'] + self.pm_services_ext)
 
     self.steer_limited_by_safety = False
+    self.highway_smoothing = HighwaySmoothing()
+    self.highway_smoothing_gain = level_to_gain(self.params.get("HighwaySmoothingLevel", return_default=True))
     self.curvature = 0.0
     self.desired_curvature = 0.0
 
@@ -145,8 +148,22 @@ class Controls(ControlsExt):
       new_desired_curvature = self.sm['lateralManeuverPlan'].desiredCurvature if CC.latActive else self.curvature
     else:
       new_desired_curvature = model_v2.action.desiredCurvature if CC.latActive else self.curvature
-    self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
     lat_delay = self.sm["lateralDelay"].lateralDelay + LAT_SMOOTH_SECONDS
+
+    # sunnypilot (optional, from StarPilot): Highway Smoothing, off unless HighwaySmoothingLevel > 0
+    if self.sm.frame % 100 == 0:
+      self.highway_smoothing_gain = level_to_gain(self.params.get("HighwaySmoothingLevel", return_default=True))
+    if self.highway_smoothing_gain < 1.0:
+      new_desired_curvature = self.highway_smoothing.update(
+        new_desired_curvature, CS.vEgo, CC.latActive, self.highway_smoothing_gain,
+        bypass=bool(CS.leftBlinker or CS.rightBlinker or CS.steeringPressed or
+                    model_v2.meta.laneChangeState != LaneChangeState.off or self.sm.valid['lateralManeuverPlan']),
+        predicted=self.highway_smoothing.predict(model_v2) if self.sm.all_checks(['modelV2']) else None,
+        steering_limited=self.steer_limited_by_safety, actuator_delay_s=lat_delay)
+    else:
+      self.highway_smoothing.reset(new_desired_curvature)
+
+    self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
 
     actuators.curvature = self.desired_curvature
     steer, lateral_output, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,

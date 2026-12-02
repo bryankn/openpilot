@@ -10,7 +10,9 @@ from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
 from openpilot.selfdrive.controls.lib.curve_speed import CurveSpeed
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
-from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc, LongitudinalPlanSource
+from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalMpc, LongitudinalPlanSource, get_T_FOLLOW
+from openpilot.common.params import Params
+from openpilot.sunnypilot.selfdrive.controls.lib.lead_approach import LeadApproachBuffer
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan, should_stop, smooth_value
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
@@ -42,6 +44,11 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
     self.dt = dt
     self.accel_boost = AccelBoost()
     self.curve_speed = CurveSpeed(dt)
+    # sunnypilot (optional, from StarPilot): Lead Approach Buffer, off unless param LeadApproachBuffer is set
+    self.lead_approach = LeadApproachBuffer(dt, getattr(CP, "longitudinalActuatorDelay", 0.0))
+    self._lab_params = Params()
+    self._lab_enabled = self._lab_params.get_bool("LeadApproachBuffer")
+    self._lab_frame = 0
 
     self.v_desired_filter = FirstOrderFilter(init_v, 2.0, self.dt)
     self.a_cruise = init_a
@@ -51,6 +58,16 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
     self.v_desired_trajectory = np.zeros(CONTROL_N)
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
+
+  def lead_approach_follow(self, sm, reset_state: bool, personality):
+    if self._lab_frame % 20 == 0:  # ~1 s at 20 Hz
+      self._lab_enabled = self._lab_params.get_bool("LeadApproachBuffer")
+    self._lab_frame += 1
+    cs = sm['carState']
+    active = bool(self._lab_enabled and not reset_state and sm['selfdriveState'].enabled and sm['carControl'].longActive and
+                  not cs.gasPressed and not cs.brakePressed and not cs.standstill and
+                  not sm['controlsState'].forceDecel and not sm['modelV2'].action.shouldStop)
+    return self.lead_approach.step(active, sm['radarState'].leadOne, cs.vEgo, get_T_FOLLOW(personality))
 
   def update(self, sm):
     LongitudinalPlannerSP.update(self, sm)
@@ -90,7 +107,8 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
     self.mpc.set_weights(prev_accel_constraint, personality=personality)
     if self.CP.openpilotLongitudinalControl:
       self.mpc.set_cur_state(self.v_desired_filter.x, self.output_a_target)
-      self.mpc.update(sm['modelV2'], sm['radarState'], personality=personality)
+      self.mpc.update(sm['modelV2'], sm['radarState'], personality=personality,
+                      t_follow=self.lead_approach_follow(sm, reset_state, personality))
     else:
       self.mpc.set_cur_state(v_ego, sm['carState'].aEgo)
       self.mpc.update(None, sm['radarState'], personality=personality)

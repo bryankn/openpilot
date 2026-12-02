@@ -2,6 +2,7 @@ from openpilot.cereal import log, custom
 from openpilot.common.constants import CV
 from openpilot.common.realtime import DT_MDL
 from openpilot.sunnypilot.selfdrive.controls.lib.auto_lane_change import AutoLaneChangeController, AutoLaneChangeMode
+from openpilot.sunnypilot.selfdrive.controls.lib.adjacent_lane import adjacent_lane_available
 from openpilot.sunnypilot.selfdrive.controls.lib.bsm_policy import BsmSide, bsm_side
 from openpilot.sunnypilot.selfdrive.controls.lib.lane_turn_desire import LaneTurnController
 
@@ -33,13 +34,21 @@ class DesireHelper:
     self.turn_repulse = 98
     self.bsm_left = BsmSide(block=False, force_nudge=False)
     self.bsm_right = BsmSide(block=False, force_nudge=False)
+    self.lane_change_done_this_signal = False
 
   @staticmethod
   def get_lane_change_direction(CS):
     return LaneChangeDirection.left if CS.leftBlinker else LaneChangeDirection.right
 
+  def adjacent_lane_wide_enough(self, model, direction) -> bool:
+    if self.alc.min_lane_width_m <= 0.0:
+      return True  # option off: unchanged behaviour
+    if model is None:
+      return False
+    return adjacent_lane_available(model, -1 if direction == LaneChangeDirection.left else 1, self.alc.min_lane_width_m)
+
   def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected=False, right_edge_detected=False,
-             carstate_sp=None):
+             carstate_sp=None, model=None):
     self.alc.update_params()
     self.lane_turn_controller.update_params()
     v_ego = carstate.vEgo
@@ -51,6 +60,8 @@ class DesireHelper:
     self.bsm_right = bsm_side(carstate.rightBlindspot, right_unavailable, self.alc.bsm_unavailable_policy)
     one_blinker = carstate.leftBlinker != carstate.rightBlinker
     below_lane_change_speed = v_ego < LANE_CHANGE_SPEED_MIN
+    if not one_blinker:
+      self.lane_change_done_this_signal = False
 
     # Lane turn controller update
     self.lane_turn_controller.update_lane_turn(blindspot_left=carstate.leftBlindspot, blindspot_right=carstate.rightBlindspot,
@@ -85,13 +96,20 @@ class DesireHelper:
 
         self.alc.update_lane_change(blindspot_detected, edge_detected, carstate.brakePressed, torque_applied)
 
+        # sunnypilot (optional, from StarPilot): auto lane change only into a wide enough adjacent lane
+        auto_allowed = self.alc.auto_lane_change_allowed and not force_nudge and \
+          self.adjacent_lane_wide_enough(model, self.lane_change_direction)
+        # sunnypilot (optional): at most one assisted lane change until the turn signal is released
+        once_blocked = self.alc.once_per_signal and self.lane_change_done_this_signal
+
         if not one_blinker or below_lane_change_speed:
           self.lane_change_state = LaneChangeState.off
           self.lane_change_direction = LaneChangeDirection.none
           self.lane_change_timer = 0.0
-        elif (torque_applied or (self.alc.auto_lane_change_allowed and not force_nudge)) and not self.alc.lane_change_blocked:
+        elif (torque_applied or auto_allowed) and not self.alc.lane_change_blocked and not once_blocked:
           self.lane_change_state = LaneChangeState.laneChangeStarting
           self.lane_change_timer = 0.0
+          self.lane_change_done_this_signal = True
 
       elif self.lane_change_state == LaneChangeState.laneChangeStarting:
         self.lane_change_timer += DT_MDL
