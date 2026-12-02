@@ -146,17 +146,6 @@
                       "type": "offroad_only"
                     }
                   ]
-                },
-                {
-                  "key": "MadsCancelDisablesLateral",
-                  "widget": "toggle",
-                  "title": "Second Cancel Disables Steering",
-                  "description": "After a cancel (e.g. Tesla stalk up) has turned off longitudinal control, a second cancel at least 1 second later also turns off MADS steering. Cancels while braking are ignored.",
-                  "enablement": [
-                    {
-                      "type": "offroad_only"
-                    }
-                  ]
                 }
               ]
             }

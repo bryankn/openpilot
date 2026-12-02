@@ -10,8 +10,6 @@ from openpilot.cereal import log, custom
 from opendbc.car import structs
 from opendbc.car.hyundai.values import HyundaiFlags
 from openpilot.common.params import Params
-from openpilot.common.realtime import DT_CTRL
-from openpilot.sunnypilot.mads.stalk_cancel import cancel_press_disables_lateral
 from openpilot.sunnypilot.mads.helpers import MadsSteeringModeOnBrake, read_steering_mode_param, MADS_NO_ACC_MAIN_BUTTON, detect_hold_and_tap
 from openpilot.sunnypilot.mads.state import StateMachine, GEARS_ALLOW_PAUSED_SILENT
 
@@ -60,13 +58,10 @@ class ModularAssistiveDrivingSystem:
     self.main_enabled_toggle = self.params.get_bool("MadsMainCruiseAllowed")
     self.steering_mode_on_brake = read_steering_mode_param(self.CP, self.CP_SP, self.params)
     self.unified_engagement_mode = self.params.get_bool("MadsUnifiedEngagementMode")
-    self.cancel_disables_lateral = self.params.get_bool("MadsCancelDisablesLateral")
-    self.long_off_frames = 0
 
   def read_params(self):
     self.main_enabled_toggle = self.params.get_bool("MadsMainCruiseAllowed")
     self.unified_engagement_mode = self.params.get_bool("MadsUnifiedEngagementMode")
-    self.cancel_disables_lateral = self.params.get_bool("MadsCancelDisablesLateral")
 
   def pedal_pressed_non_gas_pressed(self, CS: structs.CarState) -> bool:
     # ignore `pedalPressed` events caused by gas presses
@@ -196,9 +191,6 @@ class ModularAssistiveDrivingSystem:
       if be.type == ButtonType.cancel:
         if not self.selfdrive.enabled and self.selfdrive.enabled_prev:
           self.events_sp.add(EventNameSP.manualLongitudinalRequired)
-        elif cancel_press_disables_lateral(self.cancel_disables_lateral, be.pressed, self.enabled, self.selfdrive.enabled,
-                                           self.long_off_frames * DT_CTRL, CS.brakePressed or CS.regenBraking):
-          self.events_sp.add(EventNameSP.lkasDisable)
       if be.type == ButtonType.lkas and be.pressed and (CS.cruiseState.available or self.allow_always):
         if self.enabled:
           if self.selfdrive.enabled:
@@ -240,9 +232,6 @@ class ModularAssistiveDrivingSystem:
       return
 
     self.data_sample()
-
-    # time since longitudinal (selfdrive) was last enabled, for the second-cancel guard
-    self.long_off_frames = 0 if self.selfdrive.enabled else self.long_off_frames + 1
 
     self.update_events(CS)
 

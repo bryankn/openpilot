@@ -22,6 +22,11 @@ Use at your own risk. Always pay attention and be ready to take over.
 
 ## Changelog
 
+### 2026-12-03: second-cancel MADS option removed
+- The "Second Cancel Disables Steering" option from `7df99cd` has been removed again; MADS works as in bfayers.
+  - Reason: on Tesla HW2.5 it never triggered, because the Tesla only sends a "cancel" while cruise is active. Once gas/brake control is off, a second stalk push is not visible to the comma.
+  - To turn MADS steering off: brake, or use the pedal gesture.
+
 ### 2026-12-02 (`4548033`): lane change alerts
 - **New: short alerts that explain why a lane change is held back** by one of the options below.
   - **Steer Left / Narrow Lane** (or Right): the automatic lane change waits because the adjacent lane looks too narrow. A steering nudge still starts it.
@@ -54,10 +59,7 @@ Four features ported from StarPilot 7.0.3 (MIT). Each is a separate setting and 
     - *As Configured*: follows "Auto Lane Change by Blinker", may be nudgeless.
   - A real blind spot warning always blocks.
   - The "lane change blocked" alert only appears when the lane change is actually blocked.
-- **New: a second "cancel" turns MADS steering off** (sunnylink → Steering → MADS → "Second Cancel Disables Steering", on by default).
-  - Stalk up once: gas/brake control off, steering stays on (MADS).
-  - Stalk up again, at least 1 s later: steering off too.
-  - The cancel that the Tesla also sends when you brake is ignored.
+- ~~Second "cancel" turns MADS steering off~~: removed on 2026-12-03 (did not work on HW2.5, see above).
 
 ### 2026-12-01 (`67823bc`)
 - **New: "Minimum Alert Volume"** (sunnylink → Device).
@@ -86,7 +88,6 @@ Four features ported from StarPilot 7.0.3 (MIT). Each is a separate setting and 
 |---|---|
 | Stalk down once | sunnypilot on: steering + gas/brake (alpha longitudinal) |
 | Stalk up once | gas/brake off, **MADS steering stays on** |
-| Stalk up again (after ≥1 s) | MADS steering off |
 | Brake | everything off ("Steering Mode on Brake: Disengage") |
 | Hold gas + tap brake (or the reverse) | MADS steering off (pedal gesture) |
 | Turn signal | lane change per your settings; always check mirrors and blind spot yourself |
@@ -98,7 +99,6 @@ The driving model controls speed, including at traffic lights; comma removed the
 |---|---|---|
 | Lane Change when Blind Spot Unavailable | Steering → Lane Change | *Block* = safest; *As Configured* = nudgeless, check carefully yourself |
 | Auto Lane Change by Blinker | Steering → Lane Change | Nudge or a short timer |
-| Second Cancel Disables Steering | Steering → MADS | on |
 | Minimum Alert Volume | Device | Medium or Loud |
 | Show Blind Spot Warnings | Visuals | on (now only shows real warnings) |
 | Speed Limit Assist Mode | Cruise | *Warning* first, then *Assist* if you want |
@@ -141,4 +141,4 @@ Settings are kept. **Never use "Uninstall"**: it wipes everything.
 ### Known limitations
 - Blind spot (HW2.5): almost always "not available". When it does work is unknown.
 - 2 existing sunnypilot tests fail because of a deliberate bfayers change (MADS restriction for Tesla removed). All tests for this fork's changes pass on the comma.
-- Settings added by this fork (blind spot unavailable, second cancel, Minimum Alert Volume, the StarPilot options) can only be changed via sunnylink.ai for now, not on the comma screen.
+- Settings added by this fork (blind spot unavailable, Minimum Alert Volume, the StarPilot options) can only be changed via sunnylink.ai for now, not on the comma screen.
