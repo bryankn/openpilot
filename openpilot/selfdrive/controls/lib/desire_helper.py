@@ -14,6 +14,13 @@ LANE_CHANGE_SPEED_MIN = 20 * CV.MPH_TO_MS
 LANE_CHANGE_TIME_MAX = 10.
 LANE_CHANGE_START_TIME = 0.5
 
+class LaneChangeHint:
+  # why an assisted lane change is held back by an optional sunnypilot setting (display only)
+  NONE = 0
+  NARROW_LANE = 1      # auto lane change waits for a wide enough adjacent lane; a nudge still works
+  ONCE_PER_SIGNAL = 2  # one lane change already done with this turn signal
+
+
 TURN_DESIRES = {
   TurnDirection.none: log.Desire.none,
   TurnDirection.turnLeft: log.Desire.turnLeft,
@@ -35,6 +42,7 @@ class DesireHelper:
     self.bsm_left = BsmSide(block=False, force_nudge=False)
     self.bsm_right = BsmSide(block=False, force_nudge=False)
     self.lane_change_done_this_signal = False
+    self.lane_change_hint = LaneChangeHint.NONE
 
   @staticmethod
   def get_lane_change_direction(CS):
@@ -52,6 +60,7 @@ class DesireHelper:
     self.alc.update_params()
     self.lane_turn_controller.update_params()
     v_ego = carstate.vEgo
+    self.lane_change_hint = LaneChangeHint.NONE
 
     # sunnypilot: blind spot "not available" (e.g. Tesla SNA) handled per user policy; a real warning always blocks
     left_unavailable = bool(carstate_sp is not None and carstate_sp.leftBlindspotUnavailable)
@@ -97,10 +106,15 @@ class DesireHelper:
         self.alc.update_lane_change(blindspot_detected, edge_detected, carstate.brakePressed, torque_applied)
 
         # sunnypilot (optional, from StarPilot): auto lane change only into a wide enough adjacent lane
-        auto_allowed = self.alc.auto_lane_change_allowed and not force_nudge and \
-          self.adjacent_lane_wide_enough(model, self.lane_change_direction)
+        auto_wanted = self.alc.auto_lane_change_allowed and not force_nudge
+        auto_allowed = auto_wanted and self.adjacent_lane_wide_enough(model, self.lane_change_direction)
         # sunnypilot (optional): at most one assisted lane change until the turn signal is released
         once_blocked = self.alc.once_per_signal and self.lane_change_done_this_signal
+
+        if once_blocked:
+          self.lane_change_hint = LaneChangeHint.ONCE_PER_SIGNAL
+        elif auto_wanted and not auto_allowed and not self.alc.lane_change_blocked:
+          self.lane_change_hint = LaneChangeHint.NARROW_LANE
 
         if not one_blinker or below_lane_change_speed:
           self.lane_change_state = LaneChangeState.off

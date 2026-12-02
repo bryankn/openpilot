@@ -362,6 +362,9 @@ struct OnroadEventSP @0xda96579883444c35 {
     bigModelReady @25;
     bigModelAvailable @26;
     bigModelLinkLost @27;
+    laneChangeNarrowLaneLeft @28;
+    laneChangeNarrowLaneRight @29;
+    laneChangeOncePerSignal @30;
   }
 }
 
@@ -491,6 +494,15 @@ struct ModelDataV2SP @0xa1680744031fdb2d {
   # lane change towards this side is blocked by the blind spot (real warning, or "not available" under the BLOCK policy)
   leftLaneChangeBsmBlock @13 :Bool;
   rightLaneChangeBsmBlock @14 :Bool;
+
+  # why an assisted lane change is held back by an optional setting (display only)
+  laneChangeHint @15 :LaneChangeHint;
+
+  enum LaneChangeHint {
+    none @0;
+    narrowLane @1;      # auto lane change waits for a wide enough adjacent lane; a nudge still works
+    oncePerSignal @2;   # one lane change already done with this turn signal
+  }
 
   enum AcceleratorState {
     none @0;

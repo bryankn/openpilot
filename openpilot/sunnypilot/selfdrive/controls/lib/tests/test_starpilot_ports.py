@@ -146,6 +146,80 @@ def test_once_per_signal_on_blocks_second_change(DH):
   assert not _complete_lane_change_then_continue(DH, {"LaneChangeOncePerSignal": True})
 
 
+# ---------- lane change hints (display only) ----------
+
+def _hints(DH, settings, model, torque=0.0, steps=40):
+  PARAMS.clear()
+  PARAMS.update({"AutoLaneChangeTimer": 2, **settings})
+  dh = DH()
+  dh.update(_cs(left=False), True, 0.0, model=model)
+  hints = []
+  for _ in range(steps):
+    dh.update(_cs(torque=torque), True, 0.0, model=model)
+    hints.append(dh.lane_change_hint)
+  return hints
+
+
+def test_hint_none_when_options_off(DH):
+  assert set(_hints(DH, {}, model=_model(lane=2.0))) == {0}
+
+
+def test_hint_narrow_lane_after_auto_timer(DH):
+  from openpilot.selfdrive.controls.lib.desire_helper import LaneChangeHint
+  hints = _hints(DH, {"LaneChangeMinWidth": 3}, model=_model(lane=2.0))
+  assert hints[0] == LaneChangeHint.NONE  # normal prompt until auto lane change would have started
+  assert hints[-1] == LaneChangeHint.NARROW_LANE
+
+
+def test_hint_not_shown_for_wide_lane(DH):
+  assert set(_hints(DH, {"LaneChangeMinWidth": 3}, model=_model(lane=3.5))) == {0}
+
+
+def test_hint_not_shown_in_nudge_mode(DH):
+  # nudge mode never changes lanes on its own, so the normal "Steer Left" prompt already fits
+  assert set(_hints(DH, {"AutoLaneChangeTimer": 0, "LaneChangeMinWidth": 3}, model=_model(lane=2.0))) == {0}
+
+
+def test_hint_once_per_signal(DH):
+  from openpilot.cereal import log
+  from openpilot.selfdrive.controls.lib.desire_helper import LaneChangeHint
+  PARAMS.clear()
+  PARAMS.update({"AutoLaneChangeTimer": 0, "LaneChangeOncePerSignal": True})
+  dh = DH()
+  dh.update(_cs(left=False), True, 0.0)
+  for _ in range(3):
+    dh.update(_cs(torque=1.0), True, 0.0)
+  assert dh.lane_change_state == log.LaneChangeState.laneChangeStarting
+  for _ in range(20):
+    dh.update(_cs(), True, 0.0)
+  assert dh.lane_change_state == log.LaneChangeState.preLaneChange
+  assert dh.lane_change_hint == LaneChangeHint.ONCE_PER_SIGNAL
+  dh.update(_cs(left=False), True, 0.0)  # signal released
+  assert dh.lane_change_hint == LaneChangeHint.NONE
+
+
+def test_hint_values_match_cereal(DH):
+  from openpilot.cereal import custom
+  from openpilot.selfdrive.controls.lib import desire_helper
+  H = custom.ModelDataV2SP.LaneChangeHint
+  assert desire_helper.LaneChangeHint.NONE == H.none
+  assert desire_helper.LaneChangeHint.NARROW_LANE == H.narrowLane
+  assert desire_helper.LaneChangeHint.ONCE_PER_SIGNAL == H.oncePerSignal
+  msg = custom.ModelDataV2SP.new_message()
+  msg.laneChangeHint = int(desire_helper.LaneChangeHint.NARROW_LANE)
+  assert msg.laneChangeHint == "narrowLane"
+
+
+def test_hint_alerts_exist():
+  pytest.importorskip("msgq")  # needs the device build
+  from openpilot.cereal import custom
+  from openpilot.sunnypilot.selfdrive.selfdrived.events import EVENTS_SP, ET
+  N = custom.OnroadEventSP.EventName
+  for name in (N.laneChangeNarrowLaneLeft, N.laneChangeNarrowLaneRight, N.laneChangeOncePerSignal):
+    alert = EVENTS_SP[name][ET.WARNING]
+    assert alert.alert_text_1 and len(alert.alert_text_1) <= 48
+
+
 # ---------- Highway Smoothing ----------
 
 def test_level_to_gain():

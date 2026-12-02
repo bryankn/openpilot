@@ -377,6 +377,16 @@ class SelfdriveD:
            (mdv2sp.rightLaneChangeEdgeBlock and direction == LaneChangeDirection.right):
         self.events_sp.add(custom.OnroadEventSP.EventName.laneChangeRoadEdge)
 
+      # sunnypilot: say why an optional lane change setting holds the lane change back
+      elif mdv2sp.laneChangeHint == custom.ModelDataV2SP.LaneChangeHint.oncePerSignal:
+        self.events_sp.add(custom.OnroadEventSP.EventName.laneChangeOncePerSignal)
+
+      elif mdv2sp.laneChangeHint == custom.ModelDataV2SP.LaneChangeHint.narrowLane:
+        if direction == LaneChangeDirection.left:
+          self.events_sp.add(custom.OnroadEventSP.EventName.laneChangeNarrowLaneLeft)
+        else:
+          self.events_sp.add(custom.OnroadEventSP.EventName.laneChangeNarrowLaneRight)
+
       else:
         if direction == LaneChangeDirection.left:
           self.events.add(EventName.preLaneChangeLeft)

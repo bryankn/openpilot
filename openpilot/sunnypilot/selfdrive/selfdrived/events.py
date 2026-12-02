@@ -258,6 +258,32 @@ EVENTS_SP: dict[int, dict[str, Alert | AlertCallbackType]] = {
       Priority.LOW, VisualAlert.none, AudibleAlert.prompt, 0.1),
   },
 
+  # optional "minimum lane width": auto lane change waits, a nudge still works
+  EventNameSP.laneChangeNarrowLaneLeft: {
+    ET.WARNING: Alert(
+      "Steer Left" if IS_MICI else "Narrow Lane: Steer Left to Start Lane Change",
+      "Narrow Lane" if IS_MICI else "",
+      AlertStatus.normal, AlertSize.mid if IS_MICI else AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
+  },
+
+  EventNameSP.laneChangeNarrowLaneRight: {
+    ET.WARNING: Alert(
+      "Steer Right" if IS_MICI else "Narrow Lane: Steer Right to Start Lane Change",
+      "Narrow Lane" if IS_MICI else "",
+      AlertStatus.normal, AlertSize.mid if IS_MICI else AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
+  },
+
+  # optional "one lane change per signal"
+  EventNameSP.laneChangeOncePerSignal: {
+    ET.WARNING: Alert(
+      "Lane Change Unavailable: Release Signal",
+      "",
+      AlertStatus.normal, AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
+  },
+
   # an accelerator ready while something is in control: it swaps in only when
   # nothing is, so the next engagement after a full disengage drives it. Raised
   # for 3 s (accelerator_events), and no longer than the wait for the swap
