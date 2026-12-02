@@ -1,3 +1,6 @@
+> **This is a personal sunnypilot fork for the Tesla Model 3 (HW2.5)**, based on bfayers' `vtb-sla-sunnylink-jetlink`.
+> Install: `installer.comma.ai/bryankn/vtb-sla-sunnylink-jetlink-bsm` — read **[FORK_GUIDE.md](FORK_GUIDE.md)** first (changes, settings, install, rollback).
+
 ![](https://user-images.githubusercontent.com/47793918/233812617-beab2e71-57b9-479e-8bff-c3931347ca40.png)
 
 ## 🌞 What is sunnypilot?
